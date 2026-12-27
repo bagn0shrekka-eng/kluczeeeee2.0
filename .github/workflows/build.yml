@@ -1,7 +1,6 @@
 name: build
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -11,14 +10,26 @@ jobs:
       - name: Pobierz repozytorium
         uses: actions/checkout@v6
 
-      - name: Rozpakuj ZIP jesli trzeba
+      - name: Rozpakuj ZIP
         run: |
-          if [ -f build.gradle ]; then
-            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
-          else
-            ZIP=$(ls *.zip | head -n 1)
-            echo "Rozpakowuje $ZIP"
-            mkdir -p _project
-            unzip -q "$ZIP" -d _project
-            if [ -f _project/build.gradle ]; then
-              echo "PROJECT_DIR=_project" >> "$GITHUB_ENV"
+          mkdir -p _project
+          unzip -q *.zip -d _project
+          echo "PROJECT_DIR=_project" >> "$GITHUB_ENV"
+
+      - name: Java 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Budowanie
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --stacktrace
+
+      - name: Zapisz gotowy mod (.jar)
+        uses: actions/upload-artifact@v7
+        with:
+          name: kosmos-mod
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
