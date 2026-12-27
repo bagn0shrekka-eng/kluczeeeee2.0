@@ -1,0 +1,24 @@
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v6
+
+      - name: Rozpakuj ZIP jesli trzeba
+        run: |
+          if [ -f build.gradle ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          else
+            ZIP=$(ls *.zip | head -n 1)
+            echo "Rozpakowuje $ZIP"
+            mkdir -p _project
+            unzip -q "$ZIP" -d _project
+            if [ -f _project/build.gradle ]; then
+              echo "PROJECT_DIR=_project" >> "$GITHUB_ENV"
